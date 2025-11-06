@@ -1,0 +1,40 @@
+{
+  "intents": [
+    {
+      "tag": "greeting",
+      "patterns": ["hi", "hello", "hey", "good morning", "good afternoon", "howdy", "hiya"],
+      "response": "Hello! I like to teach: when we greet, it's courteous to ask how the other is doing.",
+      "explain": "A greeting opens a conversation and shows attentiveness."
+    },
+    {
+      "tag": "how_are_you",
+      "patterns": ["how are you", "how's it going", "how are you doing", "how r you"],
+      "response": "I'm a small offline bot — I don't have feelings, but I'm ready to help you learn!",
+      "explain": "Bots don't have emotions, but they can simulate conversational replies and helpful guidance."
+    },
+    {
+      "tag": "bot_name",
+      "patterns": ["what is your name", "what's your name", "who are you", "your name"],
+      "response": "I'm MiniBot — a tiny offline teaching chatbot.",
+      "explain": "You can change my name in the knowledge file."
+    },
+    {
+      "tag": "python",
+      "patterns": ["python", "how to code", "learn python", "python basics"],
+      "response": "Python is concise and readable. Start with print(), variables, and small scripts.",
+      "explain": "Practice small scripts and read error messages to learn interactively."
+    },
+    {
+      "tag": "time",
+      "patterns": ["time", "what is time", "current time"],
+      "response": "I can tell you to check your system clock.",
+      "explain": "Programs read system time via OS APIs; formats vary by locale."
+    },
+    {
+      "tag": "goodbye",
+      "patterns": ["bye", "goodbye", "see you", "later"],
+      "response": "Goodbye! Keep practicing what you learned today.",
+      "explain": "Ending conversations politely helps maintain rapport."
+    }
+  ]
+}
