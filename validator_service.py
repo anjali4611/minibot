@@ -6,58 +6,71 @@ from flask import Flask, request, jsonify
 
 app = Flask(__name__)
 
-# Ollama local model configuration
+# Ollama / Local model configuration
 OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
 MODEL_NAME = "deepseek-r1:1.5b"
 
 
+# =====================================================
+# Helper: Clean AI output into a pure 3–4 line definition
+# =====================================================
 def clean_text_output(text: str, term: str) -> str:
-    """Clean, flatten, and limit the AI response to 2–3 concise sentences."""
+    """Strictly clean and format AI output into a clear definition (no meta or planning)."""
     text = html.unescape(text or "")
+    text = text.replace("\\n", " ").replace("\\", " ")
+
+    # Remove <think> or hidden reasoning
     text = re.sub(r"<think>.*?</think>", " ", text, flags=re.DOTALL | re.IGNORECASE)
-    text = re.sub(r"<[^>]+>", " ", text)
-    text = re.sub(r"[*_`#~^]+", "", text)
-    text = re.sub(r"[\r\n]+", " ", text)
-    text = re.sub(r"\\u003c.*?\\u003e", " ", text)
+
+    # Remove meta-explanations (like “the user wants…” etc.)
+    text = re.sub(
+        r"(?i)\b("
+        r"the user wants|i should|let's|perhaps|we need|then i'll|first,|it's crucial|important to note|"
+        r"they also mention|definition should|thinking process|planning|reasoning|"
+        r"three to four lines|they specified|you asked me|okay|hmm|alright|now|i need to|i will"
+        r")\b.*?[.?!]",
+        "",
+        text,
+    )
+
+    # Remove markdown, quotes, junk characters
+    text = re.sub(r"[*_`#~^\"{}\\]+", "", text)
     text = re.sub(r"\s+", " ", text).strip()
 
-    # Remove meta/instructional phrases
-    meta_patterns = [
-        r"\b(alright|okay|user|assistant|instruction|they want|suppose|maybe|now|well|so,|thus|therefore)\b.*?[.?!]",
-    ]
-    for p in meta_patterns:
-        text = re.sub(p, "", text, flags=re.IGNORECASE)
-
-    # Keep likely definition sentences
+    # Extract candidate sentences that look like definitions
     sentences = re.split(r'(?<=[.!?])\s+', text)
-    def_sentences = [
+    definition_sentences = [
         s for s in sentences
-        if re.match(
-            r'^(a|an|the|it|this|these|those|they|he|she|ai|robot|'
-            + re.escape(term)
-            + r')',
-            s.strip(),
-            re.IGNORECASE,
-        )
+        if re.match(rf"^(a|an|the|it|this|these|those|they|he|she|{re.escape(term)})", s.strip(), re.IGNORECASE)
     ]
-    if not def_sentences:
-        def_sentences = sentences
 
-    # Limit to 2–3 sentences
-    final_text = " ".join(def_sentences[:3]).strip()
-    if len(final_text) > 350:
-        final_text = final_text[:350].rsplit(" ", 1)[0] + "..."
+    if not definition_sentences:
+        definition_sentences = sentences
 
-    if not final_text:
-        final_text = f"'{term}' refers to a concept requiring context."
+    clean_def = " ".join(definition_sentences[:4]).strip()
 
-    return final_text
+    # Truncate to a safe readable limit (~3–4 lines)
+    if len(clean_def.split()) > 80:
+        clean_def = " ".join(clean_def.split()[:80]) + "."
+
+    # Fallback for empty or broken text
+    if not clean_def or len(clean_def.split()) < 5:
+        clean_def = f"{term.capitalize()} refers to a concept or process that needs more context."
+
+    # Ensure it ends with a period
+    if not clean_def.endswith("."):
+        clean_def += "."
+
+    return clean_def
 
 
+# =====================================================
+# Flask Routes
+# =====================================================
 @app.route("/")
 def home():
     return (
-        "<h3>✅ Validator Service (DeepSeek local AI)</h3>"
+        "<h3>✅ Validator Service (DeepSeek Local AI)</h3>"
         "<p>POST JSON {'statement': 'your text'} to /validate</p>"
     )
 
@@ -72,35 +85,32 @@ def validate():
     try:
         # Concise, DeepSeek-safe prompt
         prompt = (
-            f"Define '{statement}' in two or three formal and factual sentences. "
-            f"Write only the definition text."
+            f"You are a formal educational dictionary. "
+            f"Provide a clear, 3–4 line definition of '{statement}' only. "
+            f"Do NOT include reasoning, planning, or self-reference. "
+            f"Only the clean definition sentences themselves — no meta explanations."
         )
 
         payload = {"model": MODEL_NAME, "prompt": prompt}
 
-        # Safely stream bytes from Ollama
+        # Request model output
         r = requests.post(OLLAMA_URL, json=payload, stream=True, timeout=60)
-
-        # --- NEW: byte-buffered streaming to prevent token corruption ---
         buffer = b""
         for chunk in r.iter_content(chunk_size=None):
             if chunk:
                 buffer += chunk
 
-        # Decode safely once after stream ends
         decoded = buffer.decode("utf-8", errors="ignore")
 
-        # Extract response fragments
+        # Extract response fragments safely
         matches = re.findall(r'"response":"(.*?)"', decoded)
         raw_out = "".join(matches)
-
-        # Decode escaped unicode (\u003c etc.)
         raw_out = bytes(raw_out, "utf-8").decode("unicode_escape", errors="ignore")
 
-        # Remove non-ASCII or garbled fragments
+        # Clean garbled text
         raw_out = re.sub(r"[^A-Za-z0-9,.!?'\-\s]", "", raw_out)
 
-        # Clean and format the final output
+        # Produce final cleaned response
         clean_response = clean_text_output(raw_out, statement)
 
         return jsonify({
@@ -111,6 +121,7 @@ def validate():
         })
 
     except Exception as e:
+        print("[❌ ERROR]", e)
         return jsonify({"valid": False, "info": f"Validation error: {e}"})
 
 

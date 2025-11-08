@@ -2,39 +2,105 @@
   "intents": [
     {
       "tag": "greeting",
-      "patterns": ["hi", "hello", "hey", "good morning", "good afternoon", "howdy", "hiya"],
+      "patterns": [
+        "hi",
+        "hello",
+        "hey",
+        "good morning",
+        "good afternoon",
+        "howdy",
+        "hiya"
+      ],
       "response": "Hello! I like to teach: when we greet, it's courteous to ask how the other is doing.",
       "explain": "A greeting opens a conversation and shows attentiveness."
     },
     {
       "tag": "how_are_you",
-      "patterns": ["how are you", "how's it going", "how are you doing", "how r you"],
-      "response": "I'm a small offline bot — I don't have feelings, but I'm ready to help you learn!",
+      "patterns": [
+        "how are you",
+        "how are doing"
+      ],
+      "response": "I'm a small offline bot I don't have feelings, but I'm ready to help you learn!",
       "explain": "Bots don't have emotions, but they can simulate conversational replies and helpful guidance."
     },
     {
       "tag": "bot_name",
-      "patterns": ["what is your name", "what's your name", "who are you", "your name"],
-      "response": "I'm MiniBot — a tiny offline teaching chatbot.",
+      "patterns": [
+        " name"
+      ],
+      "response": "I'm MiniBot a tiny offline teaching chatbot.",
       "explain": "You can change my name in the knowledge file."
     },
     {
       "tag": "python",
-      "patterns": ["python", "how to code", "learn python", "python basics"],
+      "patterns": [
+        "python",
+        "learn python",
+        "python basics"
+      ],
       "response": "Python is concise and readable. Start with print(), variables, and small scripts.",
       "explain": "Practice small scripts and read error messages to learn interactively."
     },
     {
       "tag": "time",
-      "patterns": ["time", "what is time", "current time"],
+      "patterns": [
+        "time",
+        "current time"
+      ],
       "response": "I can tell you to check your system clock.",
       "explain": "Programs read system time via OS APIs; formats vary by locale."
     },
     {
       "tag": "goodbye",
-      "patterns": ["bye", "goodbye", "see you", "later"],
+      "patterns": [
+        "bye",
+        "goodbye",
+        "see you",
+        "later"
+      ],
       "response": "Goodbye! Keep practicing what you learned today.",
       "explain": "Ending conversations politely helps maintain rapport."
+    },
+    {
+      "tag": "auto_1762587417",
+      "patterns": [
+        "artificial intelligence"
+      ],
+      "response": "AI is all about machines processing information in ways that mimic human intelligence. And they use machine learning to analyze data and make decisions that mimic human behavior. Artificial intelligence AI refers to machine learning systems that improve their performance through experience and adaptively adjust.",
+      "explain": "Validated locally using deepseek-r1:1.5b"
+    },
+    {
+      "tag": "auto_1762587469",
+      "patterns": [
+        "robot"
+      ],
+      "response": "A robot is an intelligent machine designed to perform tasks without human intervention. It relies on software and algorithms for decision-making and problem-solving. They can adapt and learn from their environment, making them autonomous and capable of performing various actions independently. Another point is the use of intelligent versus In Chinese, it's more...",
+      "explain": "Validated locally using deepseek-r1:1.5b"
+    },
+    {
+      "tag": "auto_1762606559",
+      "patterns": [
+        "what is statistics"
+      ],
+      "response": "They specified it should be clear and formal with three to four lines, without any planning, thinking, or extra commentary. It's about data collection, analysis, interpretation, and presentation. Then, the process involves methods to collect, analyze, and present data.",
+      "explain": "Validated locally using deepseek-r1:1.5b"
+    },
+
+    {
+      "tag": "auto_1762606954",
+      "patterns": [
+        "chatbot"
+      ],
+      "response": "They can generate responses, handle queries, maybe even perform tasks like generating content. They process information quickly and provide responses consistently, which is really helpful for chat apps and websites. Then mention its purpose as a tool that responds to inquiries or provides assistance.",
+      "explain": "Validated locally using deepseek-r1:1.5b"
+    },
+    {
+      "tag": "auto_1762607105",
+      "patterns": [
+        "Narendra Modi"
+      ],
+      "response": "Also, he's known for promoting social issues and policies that benefit the country and people. He is an Indian politician, currently serving as the Prime Minister of India since 2016.",
+      "explain": "Validated locally using deepseek-r1:1.5b"
     }
   ]
 }

@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MiniBot — AI Voice + Text Tutor</title>
+<style>
+body {
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: linear-gradient(135deg, #1e003d, #3b0066, #5a189a);
+  color: #f0e6ff;
+  margin: 0;
+  padding: 0;
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+nav {
+  background-color: #5a189a;
+  padding: 12px;
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+nav a {
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: bold;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+nav a:hover {
+  color: #d0b3ff;
+  text-decoration: underline;
+}
+
+section {
+  display: none;
+  padding: 20px;
+  max-width: 900px;
+  margin: 30px auto;
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+}
+section.active {
+  display: block;
+}
+
+h2 {
+  color: #d9b3ff;
+  border-bottom: 1px solid #7c47b3;
+  padding-bottom: 5px;
+}
+
+#chatLog {
+  margin-top: 20px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.bot-box {
+  background: rgba(90, 24, 154, 0.3);
+  padding: 10px;
+  border-radius: 8px;
+  margin: 8px 0;
+  border-left: 4px solid #c77dff;
+}
+
+.user-box {
+  background: rgba(98, 0, 234, 0.3);
+  padding: 10px;
+  border-radius: 8px;
+  margin: 8px 0;
+  text-align: right;
+  border-right: 4px solid #bb86fc;
+}
+
+.system {
+  color: #bbb;
+  font-style: italic;
+  text-align: center;
+}
+
+input {
+  padding: 10px;
+  width: 60%;
+  border-radius: 6px;
+  border: none;
+  background: rgba(255, 255, 255, 0.1);
+  color: #f5eaff;
+  outline: none;
+}
+input::placeholder {
+  color: #d5bfff;
+}
+
+button {
+  padding: 10px 14px;
+  margin: 4px;
+  border: none;
+  border-radius: 6px;
+  background: #7b2cbf;
+  color: white;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background 0.2s ease;
+}
+button:hover { background: #218838; }
+.message { margin-top: 10px; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav>
+  <div class="left-links">
+    <a onclick="showSection('home')">🏠 Home</a>
+    <a onclick="showSection('learn')">📘 Learn</a>
+    <a onclick="showSection('practice')">🎤 Practice</a>
+    <a onclick="showSection('progress')">📈 Progress</a>
+  </div>
+  <div class="right-links">
+    <span id="welcomeUser" style="display:none;">👋 Welcome, User!</span>
+    <a id="logoutLink" style="display:none;" onclick="logout()">🚪 Logout</a>
+  </div>
+</nav>
+
+<!-- 🔐 LOGIN -->
+<section id="login" class="active">
+  <h2>Login</h2>
+  <form id="loginForm">
+    <input type="email" id="loginEmail" placeholder="Email" required><br>
+    <input type="password" id="loginPassword" placeholder="Password" required><br>
+    <button type="submit">Login</button>
+  </form>
+  <p>Don’t have an account? <a href="#" onclick="showSection('signup')">Sign up here</a></p>
+  <div id="loginMsg" class="message"></div>
+</section>
+
+<!-- 📝 SIGNUP -->
+<section id="signup">
+  <h2>Sign Up</h2>
+  <form id="signupForm">
+    <input type="text" id="signupUsername" placeholder="Username" required><br>
+    <input type="email" id="signupEmail" placeholder="Email" required><br>
+    <input type="password" id="signupPassword" placeholder="Password" required><br>
+    <button type="submit">Create Account</button>
+  </form>
+  <p>Already have an account? <a href="#" onclick="showSection('login')">Login here</a></p>
+  <div id="signupMsg" class="message"></div>
+</section>
+
+<!-- 🏠 HOME -->
+<section id="home">
+  <h2>Welcome to MiniBot!</h2>
+  <p>Your AI-powered learning assistant that works both offline and online.</p>
+  <p>You can learn concepts, talk to the bot, and track what you’ve learned.</p>
+</section>
+
+<!-- 📘 LEARN -->
+<section id="learn">
+  <h2>Learned Knowledge</h2>
+  <div id="learnContent">Loading knowledge...</div>
+</section>
+
+<!-- 🎤 PRACTICE -->
+<section id="practice">
+  <h2>🗣️ MiniLingo Duo — Talk or Type</h2>
+  <form id="chatForm">
+    <input type="text" name="user_input" id="user_input" placeholder="Type or speak..." required>
+    <button type="submit">Send</button>
+    <button type="button" id="voiceBtn">🎤 Speak</button>
+  </form>
+  <div id="chatLog"></div>
+</section>
+
+<!-- 📈 PROGRESS -->
+<section id="progress">
+  <h2>Your Progress</h2>
+  <div id="progressContent">Loading...</div>
+</section>
+
+<script>
+// ------- Section Toggle -------
+function showSection(id) {
+  document.querySelectorAll("section").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  if (id === "learn") loadLearned();
+  if (id === "progress") loadProgress();
+}
+
+// ============ AUTH LOGIC ============
+
+// --- Signup ---
+document.getElementById("signupForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("signupUsername").value;
+  const email = document.getElementById("signupEmail").value;
+  const password = document.getElementById("signupPassword").value;
+
+  const res = await fetch("/signup", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ username, email, password })
+  });
+  const data = await res.json();
+  document.getElementById("signupMsg").innerText = data.message || data.error;
+
+  if (data.success) {
+    showSection("login");
+  }
+});
+
+// --- Login ---
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = document.getElementById("loginEmail").value;
+  const password = document.getElementById("loginPassword").value;
+
+  const res = await fetch("/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ email, password })
+  });
+  const data = await res.json();
+  document.getElementById("loginMsg").innerText = data.message || data.error;
+
+  if (data.success) {
+    document.getElementById("logoutLink").style.display = "inline";
+    document.getElementById("welcomeUser").style.display = "inline";
+    // Extract username safely if backend sends it later; here just set placeholder
+    const emailPart = email.split("@")[0];
+    document.getElementById("welcomeUser").innerText = `👋 Welcome, ${emailPart}!`;
+    showSection("home");
+  }
+});
+
+// --- Logout ---
+async function logout() {
+  await fetch("/logout", { method: "POST" });
+  document.getElementById("logoutLink").style.display = "none";
+  document.getElementById("welcomeUser").style.display = "none";
+  showSection("login");
+}
+
+// ------- Chat Logic -------
+function appendMessage(role, text) {
+  const div = document.createElement("div");
+  div.className = role === "bot" ? "bot-box" : (role === "you" ? "user-box" : "system");
+  div.innerHTML = `<b>${role === "bot" ? "Bot" : role === "you" ? "You" : ""}</b> ${text}`;
+  document.getElementById("chatLog").appendChild(div);
+  window.scrollTo(0, document.body.scrollHeight);
+  if (role === "bot") speak(text);
+}
+
+// ------- Browser TTS -------
+function speak(text) {
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "en-US";
+  utter.rate = 1;
+  speechSynthesis.speak(utter);
+}
+
+// ------- Text Input -------
+document.getElementById("chatForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = document.getElementById("user_input");
+  const userText = input.value.trim();
+  if (!userText) return;
+  appendMessage("you", userText);
+  input.value = "";
+  const res = await fetch("/practice", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "user_input=" + encodeURIComponent(userText)
+  });
+  const data = await res.json();
+  appendMessage("bot", data.bot_reply);
+});
+
+// ------- Voice Input -------
+document.getElementById("voiceBtn").addEventListener("click", async () => {
+  appendMessage("system", "🎤 Listening...");
+  const res = await fetch("/voice", { method: "POST" });
+  const data = await res.json();
+  if (data.error) appendMessage("bot", data.error);
+  else {
+    appendMessage("you", data.user_text);
+    appendMessage("bot", data.bot_reply);
+  }
+});
+
+// ------- Load Learned Topics -------
+async function loadLearned() {
+  const res = await fetch("/learn");
+  const data = await res.json();
+  const area = document.getElementById("learnContent");
+  area.innerHTML = "";
+  if (data.intents.length === 0) area.textContent = "No learned topics yet.";
+  else data.intents.forEach(i => {
+    const p = document.createElement("p");
+    p.innerHTML = `<b>${i.tag}</b>: ${i.response}<br><small>${i.explain || ""}</small>`;
+    area.appendChild(p);
+  });
+}
+
+// ------- Load Progress -------
+async function loadProgress() {
+  const res = await fetch("/progress");
+  const data = await res.json();
+  const area = document.getElementById("progressContent");
+  area.innerHTML = "";
+  if (data.history.length === 0) area.textContent = "No progress yet.";
+  else data.history.forEach(h => {
+    const p = document.createElement("p");
+    p.innerHTML = `<b>You:</b> ${h.user_text}<br><b>Bot:</b> ${h.bot_response}`;
+    area.appendChild(p);
+  });
+}
+</script>
+
+</body>
+</html>
